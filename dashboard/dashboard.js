@@ -3,7 +3,7 @@ let barChart = null;
 let allScans = [];
 let allRules = [];
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = window.location.origin;
 
 document.addEventListener("DOMContentLoaded", function () {
   fetchStats();
