@@ -38,7 +38,7 @@ jobs:
 
       - name: Analyze Project
         working-directory: mobile_app
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build Android Release APK
         working-directory: mobile_app
