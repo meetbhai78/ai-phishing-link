@@ -16,7 +16,7 @@ POPULAR_BRANDS = {
     'whatsapp': ['whatsapp.com'],
     'twitter': ['twitter.com', 'x.com'],
     'linkedin': ['linkedin.com'],
-    'sbi': ['sbi.co.in', 'onlinesbi.sbi'],
+    'sbi': ['sbi.co.in', 'onlinesbi.sbi', 'sbi.bank.in', 'statebankofindia.com', 'bank.in'],
     'hdfc': ['hdfcbank.com'],
     'icici': ['icicibank.com'],
     'paytm': ['paytm.com'],

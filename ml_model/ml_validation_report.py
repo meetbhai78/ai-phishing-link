@@ -117,7 +117,7 @@ def main():
 
     print("  Top 15 Features:")
     for i, (_, row) in enumerate(importance.head(15).iterrows()):
-        bar = '█' * int(row['Importance'] * 50)
+        bar = '#' * int(row['Importance'] * 50)
         print(f"    {i+1:2d}. {row['Feature']:28s} {row['Importance']:.4f}  {bar}")
 
     # ===================== Generate Markdown Report =====================

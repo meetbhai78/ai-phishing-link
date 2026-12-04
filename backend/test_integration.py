@@ -35,18 +35,18 @@ class CyberShieldRegressionTests(unittest.TestCase):
         data = response.json()
         self.assertEqual(data.get("status"), "online")
         self.assertTrue(data.get("model_loaded"))
-        self.assertEqual(data.get("features_count"), 30)
-        self.assertEqual(data.get("version"), "4.0.0")
+        self.assertEqual(data.get("features_count"), 38)
+        self.assertEqual(data.get("version"), "4.5.0")
         self.assertTrue(data.get("ssl_inspector_active"))
         self.assertTrue(data.get("custom_rules_active"))
         self.assertTrue(data.get("community_reports_active"))
-        print("[PASS] Test 01 -- Root Health Check: v4.0.0, Model Loaded, 30 Features, All Modules Active")
+        print("[PASS] Test 01 -- Root Health Check: v4.5.0, Model Loaded, 38 Features, All Modules Active")
 
-    def test_02_feature_extraction_30_features(self):
-        """Test URL Feature Extraction produces exactly 30 features"""
+    def test_02_feature_extraction_38_features(self):
+        """Test URL Feature Extraction produces exactly 38 features"""
         url = "http://192.168.0.1/secure-login/update?token=xyz#verify"
         feats = extract_features(url)
-        self.assertEqual(len(feats), 30)
+        self.assertEqual(len(feats), 38)
         self.assertEqual(feats["has_ip"], 1)
         self.assertEqual(feats["has_http"], 1)
         self.assertEqual(feats["has_https"], 0)
@@ -54,7 +54,9 @@ class CyberShieldRegressionTests(unittest.TestCase):
         self.assertIn("url_entropy", feats)
         self.assertIn("domain_entropy", feats)
         self.assertIn("suspicious_tld", feats)
-        print("[PASS] Test 02 -- Feature Extraction (30 Features): All structural features verified")
+        self.assertIn("path_entropy", feats)
+        self.assertIn("vowel_ratio_domain", feats)
+        print("[PASS] Test 02 -- Feature Extraction (38 Features): All structural features verified")
 
     def test_03_trusted_domain_whitelist(self):
         """Test that whitelisted domains bypass ML and return 100% SAFE"""

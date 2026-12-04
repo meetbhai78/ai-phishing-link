@@ -14,8 +14,9 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Large ML Models
+# Large ML Models (allow production model <= 100MB for Render/GitHub)
 *.pkl
+!ml_model/random_forest_model.pkl
 
 # Environment variables & Databases
 .env

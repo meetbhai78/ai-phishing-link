@@ -185,6 +185,9 @@ class ApiService {
     final bool isTrusted = lower.contains("charusat.ac.in") ||
         lower.contains("google.com") ||
         lower.contains("sbi.co.in") ||
+        lower.contains("sbi.bank.in") ||
+        lower.contains("onlinesbi.sbi") ||
+        lower.contains(".bank.in") ||
         lower.contains(".gov.in") ||
         lower.contains(".edu.in");
 

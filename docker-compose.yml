@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  cybershield-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cybershield-production-api
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - MONGO_URI=mongodb+srv://user:pass@cluster0.mongodb.net/
+      - ENVIRONMENT=production
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./backend/scans.db:/app/backend/scans.db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '2.0'
+        reservations:
+          memory: 512M
+

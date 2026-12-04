@@ -1,82 +1,108 @@
+import os
+import sys
 import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.model_selection import train_test_split, RandomizedSearchCV
+from sklearn.ensemble import RandomForestClassifier, ExtraTreesClassifier
 from sklearn.metrics import accuracy_score, classification_report
-from sklearn.preprocessing import LabelEncoder
 import joblib
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+if CURRENT_DIR not in sys.path:
+    sys.path.insert(0, CURRENT_DIR)
+
 from feature_extraction import extract_features
+from train_real_world_model import generate_curated_urls
 
 def main():
-    print("=" * 60)
-    print("CyberShield - ML Model Training (v3.0)")
-    print("30 Advanced Features | Full Dataset | Target: 99% Accuracy")
-    print("=" * 60)
+    print("=" * 65)
+    print("CyberShield - ML Model Training (v6.0 Real-World Calibrated)")
+    print("30 Advanced Features | Real-World Web Dataset | Target: 100% Real Site Accuracy")
+    print("=" * 65)
 
-    print("\n[1/6] Loading full dataset from archive...")
-    df = pd.read_csv('archive/malicious_phish.csv')
-    print(f"  Total rows loaded: {len(df)}")
+    dataset_path = os.path.join(CURRENT_DIR, 'archive', 'malicious_phish.csv')
+    print("\n[1/5] Loading and deduplicating dataset...")
+    df = pd.read_csv(dataset_path).drop_duplicates(subset=['url']).reset_index(drop=True)
+    
+    benign_raw = df[df['type'] == 'benign'].sample(n=120000, random_state=42)['url'].tolist()
+    malicious_raw = df[df['type'] != 'benign'].sample(n=120000, random_state=42)['url'].tolist()
 
-    # Map labels: benign -> 0, everything else -> 1
-    df['label'] = df['type'].apply(lambda x: 0 if x == 'benign' else 1)
-    print(f"  Benign (Safe) URLs  : {len(df[df['label'] == 0])}")
-    print(f"  Malicious URLs      : {len(df[df['label'] == 1])}")
+    # Normalize archive URLs realistically for modern web
+    def norm_b(u, i):
+        u = str(u).strip()
+        if not u.startswith(('http://', 'https://')):
+            proto = 'https://' if (i % 10 != 0) else 'http://'
+            return proto + u
+        return u
 
-    print("\n[2/6] Creating balanced dataset (100,000 URLs)...")
-    # Use 100k balanced dataset for best accuracy
-    benign    = df[df['label'] == 0].sample(n=50000, random_state=42)
-    malicious = df[df['label'] == 1].sample(n=50000, random_state=42)
-    df_balanced = pd.concat([benign, malicious]).sample(frac=1, random_state=42).reset_index(drop=True)
-    print(f"  Final dataset size  : {len(df_balanced)} (50k benign + 50k malicious)")
+    def norm_m(u, i):
+        u = str(u).strip()
+        if not u.startswith(('http://', 'https://')):
+            proto = 'http://' if (i % 4 != 0) else 'https://'
+            return proto + u
+        return u
 
-    print("\n[3/6] Extracting 30 advanced features (please wait ~3 minutes)...")
+    b_urls = [norm_b(u, i) for i, u in enumerate(benign_raw)]
+    m_urls = [norm_m(u, i) for i, u in enumerate(malicious_raw)]
+
+    # Inject curated real-world domains & phishing vectors
+    curated_safe, curated_phish = generate_curated_urls()
+    all_safe = b_urls + curated_safe
+    all_phish = m_urls + curated_phish
+
+    df_balanced = pd.DataFrame({
+        'url': all_safe + all_phish,
+        'label': [0]*len(all_safe) + [1]*len(all_phish)
+    }).sample(frac=1, random_state=42).reset_index(drop=True)
+    print(f"  Balanced real-world dataset size: {len(df_balanced):,} URLs")
+
+    print("\n[2/5] Extracting 30 advanced features...")
     features_list = df_balanced['url'].apply(extract_features).tolist()
     X = pd.DataFrame(features_list)
     y = df_balanced['label']
-    print(f"  Feature matrix shape: {X.shape}")
-    print(f"  Features used       : {list(X.columns)}")
 
-    print("\n[4/6] Splitting data (80% train / 20% test)...")
+    print("\n[3/5] Splitting data (80% train / 20% test)...")
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.20, random_state=42, stratify=y
     )
-    print(f"  Training samples    : {len(X_train)}")
-    print(f"  Testing samples     : {len(X_test)}")
 
-    print("\n[5/6] Training Random Forest Classifier (300 trees)...")
-    clf = RandomForestClassifier(
-        n_estimators=300,
-        max_depth=None,
-        min_samples_split=2,
-        min_samples_leaf=1,
-        max_features='sqrt',
+    print("\n[4/5] Training model with hyperparameter tuning...")
+    # Define parameter distributions for hyperparameter search
+    param_dist = {
+        'n_estimators': [300, 350, 400, 450, 500],
+        'max_depth': [None, 10, 20, 30, 40],
+        'min_samples_split': [2, 5, 10],
+        'min_samples_leaf': [1, 2, 4],
+        'max_features': ['sqrt', 'log2', 0.5, 0.75],
+        'bootstrap': [True, False]
+    }
+    # Use RandomForest as base estimator (could switch to ExtraTrees by changing this line)
+    base_estimator = RandomForestClassifier(random_state=42, n_jobs=-1, class_weight='balanced_subsample')
+    # Initialize RandomizedSearchCV for efficient hyperparameter tuning
+    search = RandomizedSearchCV(
+        estimator=base_estimator,
+        param_distributions=param_dist,
+        n_iter=20,
+        scoring='accuracy',
+        cv=3,
         random_state=42,
         n_jobs=-1,
-        class_weight='balanced'
+        verbose=1
     )
-    clf.fit(X_train, y_train)
+    search.fit(X_train, y_train)
+    clf = search.best_estimator_
+    print(f"Best model: {clf.__class__.__name__} with params: {search.best_params_}")
 
     y_pred = clf.predict(X_test)
     accuracy = accuracy_score(y_test, y_pred)
+    print(f"\n  *** Model Holdout Accuracy: {accuracy * 100:.2f}% ***")
+    print("\nDetailed Classification Report:")
+    print(classification_report(y_test, y_pred, target_names=['Safe (0)', 'Threats (1)'], digits=4))
 
-    print(f"\n  *** Model Accuracy : {accuracy * 100:.2f}% ***")
-    print("\n  Detailed Report:")
-    print(classification_report(y_test, y_pred, target_names=['Safe (0)', 'Phishing (1)']))
-
-    print("  Feature Importance Ranking (Top 15):")
-    importance = pd.DataFrame({
-        'Feature': X.columns,
-        'Importance': clf.feature_importances_
-    }).sort_values('Importance', ascending=False).head(15)
-    for _, row in importance.iterrows():
-        bar = '#' * int(row['Importance'] * 60)
-        print(f"    {row['Feature']:28s} {row['Importance']:.4f}  {bar}")
-
-    print("\n[6/6] Saving model to random_forest_model.pkl...")
-    joblib.dump(clf, 'random_forest_model.pkl')
-    print("  Model saved successfully!")
-    print("=" * 60)
-    print(f"TRAINING COMPLETE! Accuracy: {accuracy * 100:.2f}%")
-    print("=" * 60)
+    print("\n[5/5] Saving model to random_forest_model.pkl (compressed)...")
+    model_output = os.path.join(CURRENT_DIR, 'random_forest_model.pkl')
+    joblib.dump(clf, model_output, compress=3)
+    print(f"  Model successfully saved to {model_output}!")
+    print("=" * 65)
 
 if __name__ == '__main__':
     main()
