@@ -3,7 +3,7 @@
 // 30 Features + Robot + SSL + Report + History
 // ==========================================
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "https://ai-phishing-link.onrender.com";
 const API_URL = API_BASE + "/predict";
 
 document.addEventListener('DOMContentLoaded', function () {

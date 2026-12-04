@@ -3,7 +3,7 @@
 // Automatically scans active tabs & updates badges in real time
 // ========================================================
 
-const API_ENDPOINT = "http://127.0.0.1:8000/predict";
+const API_ENDPOINT = "https://ai-phishing-link.onrender.com/predict";
 const scannedUrlCache = new Map();
 
 chrome.runtime.onInstalled.addListener(() => {

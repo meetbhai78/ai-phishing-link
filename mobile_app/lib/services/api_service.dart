@@ -107,12 +107,8 @@ class CommunityReport {
 }
 
 class ApiService {
-  // Smart Default API endpoint:
-  // Web Browser / Desktop -> http://127.0.0.1:8000
-  // Real Phone / Tablet -> http://10.177.208.94:8000
-  static String baseUrl = kIsWeb
-      ? "http://127.0.0.1:8000/predict"
-      : "http://10.177.208.94:8000/predict";
+  // Production Render Cloud API endpoint (works globally on Web, Mobile, and Emulator)
+  static String baseUrl = "https://ai-phishing-link.onrender.com/predict";
 
   static String get _apiBase {
     return baseUrl.replaceAll('/predict', '');
